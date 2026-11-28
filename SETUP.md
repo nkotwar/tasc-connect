@@ -211,6 +211,7 @@ Profile (admins) shows photo storage used, out of the free 1 GB. At **800 MB** i
 | 72 | Dashboard **Follow-ups due** card kept short: a one-line count (past their date / today), the 5 oldest, and **See all N follow-ups** opening a panel with search (place, officer, emp ID) and pills All / Past their date / Today. No database change. |
 | 73 | Dashboard Excel: **Allotments** sheet gets the place's Contact person, Contact and Address (after Area); **Visit reports** sheet gets Place contact person and Place contact (after Mobile). ARPAN format unchanged. No database change. |
 | 74 | Dashboard Excel: new **Removed allotments** sheet (after Allotments): every allotment removed on an approved request, with place, contact, officer, scheduled date and the officer's reason. Reasons show in the admin's download only (viewers don't receive requests). No database change. |
+| 75 | Admin can **Remove allotment** directly (place page → Reallot or change → Remove allotment, reason required; not offered once a report is linked). Saved as an admin request approved at once, so it shows in Requests (recently decided), Activity and the Excel Removed allotments sheet; any pending officer request on it is declined with "Allotment removed by admin". No database change. |
 
 ---
 

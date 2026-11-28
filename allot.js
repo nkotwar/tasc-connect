@@ -67,8 +67,11 @@ async function openAllot(entity, asgId) {
     <p class="muted" style="margin-top:0"><b>${esc(entity.name)}</b></p>
     ${allotFieldsHTML(cur, false)}
     <p class="hint" id="al-err" style="color:var(--bad)"></p>
-    <button class="btn block" id="al-save">${cur ? 'Save' : 'Allot'}</button>`);
+    <button class="btn block" id="al-save">${cur ? 'Save' : 'Allot'}</button>
+    ${cur && S.who.admin && !all('visits').some(v => v.assignment_id === cur.id) ? `<div class="spacer"></div>
+    <button class="btn ghost block small" id="al-rm" style="color:var(--bad)">Remove allotment</button>` : ''}`);
   const val = bindAllotFields(body, cur);
+  const rmb = $('#al-rm', body); if (rmb) rmb.onclick = () => askRemoveAllotment(entity, cur);
   $('#al-save', body).onclick = async () => {
     const v = val();
     if (!v.to) { $('#al-err', body).textContent = 'Pick who should visit.'; return; }
@@ -82,5 +85,39 @@ async function openAllot(entity, asgId) {
       toast(cur ? (cur.assignee !== v.to ? `Reallotted to ${personName(v.to)}` : 'Saved') : `Allotted to ${personName(v.to)}`);
       openPlace(get('entities', entity.id) || entity);
     } catch (e) { $('#al-save', body).disabled = false; $('#al-err', body).textContent = errText(e); }
+  };
+}
+
+/* Admin removes an allotment directly. Recorded as a request from the admin, approved at once, so it shows in
+   Requests (recently decided), Activity and the Excel "Removed allotments" sheet like any officer request. */
+function askRemoveAllotment(entity, cur) {
+  const body = openSheet('Remove allotment', `
+    <p class="muted" style="margin-top:0"><b>${esc(entity.name)}</b> · allotted to ${esc(personName(cur.assignee))}${cur.scheduled_on ? ` · ${fmtDate(cur.scheduled_on)}` : ''}</p>
+    <p class="hint">It comes off their list. The place stays in Places and can be allotted again later.</p>
+    <label class="f" for="rm-why">Reason</label>
+    <textarea class="input" id="rm-why" rows="3" placeholder="For example: institution closed"></textarea>
+    <p class="hint" id="rm-err" style="color:var(--bad)"></p>
+    <button class="btn danger block" id="rm-go">Remove allotment</button>`);
+  $('#rm-go', body).onclick = async () => {
+    const reason = $('#rm-why', body).value.trim();
+    if (reason.length < 3) { $('#rm-err', body).textContent = 'Please write a short reason.'; return; }
+    const b = $('#rm-go', body); b.disabled = true; b.textContent = 'Removing…';
+    try {
+      const me = S.who.me && S.who.me.emp_id;
+      const [r] = await q(sb.from('requests').insert({ kind: 'delete_assignment', assignment_id: cur.id, raised_by: me || cur.assignee,
+        reason: me ? reason : '[Removed by admin] ' + reason }).select('*'));
+      await rpc('decide_request', { p_request: r.id, p_approve: true, p_note: null, p_to: null });
+      const now = new Date().toISOString();
+      put('requests', { ...r, status: 'approved', decided_at: now, decided_by: S.who.gmail });
+      patch('assignments', cur.id, { status: 'cancelled' });
+      // any request the officer had raised on this allotment is closed too
+      for (const o of all('requests').filter(x => x.assignment_id === cur.id && x.status === 'pending' && x.id !== r.id)) {
+        try { await rpc('decide_request', { p_request: o.id, p_approve: false, p_note: 'Allotment removed by admin', p_to: null });
+          patch('requests', o.id, { status: 'declined', decision_note: 'Allotment removed by admin', decided_at: now, decided_by: S.who.gmail }); } catch (e) { /* stays in Requests */ }
+      }
+      if (DB.holds) DB.holds.delete(cur.id);
+      toast('Allotment removed'); if (typeof adminBadges === 'function') adminBadges();
+      openPlace(get('entities', entity.id) || entity);
+    } catch (e) { b.disabled = false; b.textContent = 'Remove allotment'; $('#rm-err', body).textContent = errText(e); }
   };
 }
