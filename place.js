@@ -4,8 +4,8 @@
 async function loadEntities() { return all('entities').sort((a, b) => a.name.localeCompare(b.name)); }
 
 /* ───────── Places tab segment ─────────
-   Pills filter by allotment state (same rules as the Dashboard): Allotted · Overdue · Visited · Verified · Accounts opened · Not allotted. */
-const PLACE_PILLS = [['all', 'All'], ['allotted', 'Allotted'], ['overdue', 'Overdue'], ['visited', 'Visited'], ['verified', 'Verified'], ['opened', 'Accounts opened'], ['free', 'Not allotted']];
+   Pills filter by allotment state (same rules as the Dashboard): Allotted · Overdue · Visited · Verified · Accounts opened · ETB · Not allotted. */
+const PLACE_PILLS = [['all', 'All'], ['allotted', 'Allotted'], ['overdue', 'Overdue'], ['visited', 'Visited'], ['verified', 'Verified'], ['opened', 'Accounts opened'], ['etb', 'ETB'], ['free', 'Not allotted']];
 
 function placeSets(list) {
   const rows = dashModel(qDash(), {}).rows;
@@ -17,6 +17,8 @@ function placeSets(list) {
     if (r.st === 'verified') s.verified.add(id);
   });
   s.opened = new Set(list.filter(e => e.closure === 'account_opened').map(e => e.id));
+  const etb = new Set(liveVisits().filter(v => v.status !== 'returned' && (v.existing_accounts || []).length).map(v => v.entity_id));
+  s.etb = new Set(list.filter(e => etb.has(e.id)).map(e => e.id));
   s.free = new Set(list.filter(e => !s.allotted.has(e.id)).map(e => e.id));
   return { sets: s, rows };
 }

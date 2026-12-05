@@ -61,7 +61,9 @@ function dashModel(D, f) {
     mobilised: opened.reduce((s, v) => s + (+v.mobilised_rs || 0), 0),
     accounts: opened.reduce((s, v) => s + (v.account_numbers || []).length, 0),
     opened: opened.length, existing: vis.filter(v => v.closure === 'existing_customer').length, rejected: vis.filter(v => v.closure === 'rejected').length, notFeasible: vis.filter(v => v.closure === 'not_feasible').length,
-    places: latest.size
+    places: latest.size,
+    // ETB: places where an officer reported an existing account number (sent-back reports left out)
+    etb: new Set(vis.filter(v => v.status !== 'returned' && (v.existing_accounts || []).length).map(v => v.entity_id)).size
   };
   const countBy = (arr, key) => { const m = new Map(); arr.forEach(x => [].concat(key(x) || []).forEach(k => m.set(k, (m.get(k) || 0) + 1))); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const outcomes = countBy(vis, v => v.outcome);
@@ -125,6 +127,7 @@ async function viewDashboard(force = false) {
       ${tile(N.verified, `Verified · ${pct(N.verified, M.visited)}%`, '', 'verified')}
       ${M.followDue.length ? `<div class="stat warn tap" role="button" onclick="document.getElementById('fu-card').scrollIntoView({behavior:'smooth',block:'start'})"><b>${M.followDue.length}</b><span>Follow-ups due</span></div>` : tile(0, 'Follow-ups due')}
       ${tile(M.biz.opened, 'Accounts opened', 'ok', 'opened')}
+      ${tile(M.biz.etb, 'ETB', 'ok', 'etb')}
     </div>
 
     <div class="card"><h3>By branch</h3>
@@ -592,7 +595,7 @@ async function summaryImage(M, f, D, withRO) {
   // tiles
   const N = M.n, dueT = br.reduce((s, b) => s + b.tmr, 0);
   const tiles = [[N.total, 'Allotted', P.ink], [`${M.visited} (${pct(M.visited, N.total)}%)`, 'Visited', P.ok], [N.overdue, 'Overdue', N.overdue ? P.bad : P.ink],
-    [dueT, `Due ${shortDay(M.tmr)}`, dueT ? P.warn : P.ink], [M.biz.opened, 'Accounts opened', P.ok], [inrShort(M.biz.mobilised), 'Mobilised', P.ok]];
+    [dueT, `Due ${shortDay(M.tmr)}`, dueT ? P.warn : P.ink], [`${M.biz.opened} · ${M.biz.etb}`, 'Opened · ETB', P.ok], [inrShort(M.biz.mobilised), 'Mobilised', P.ok]];
   tiles.forEach(([v, l, col], i) => {
     const cx = 60 + (i % 3) * 330, cy = 190 + Math.floor(i / 3) * 150;
     rr(cx, cy, 310, 130, 18, P.card);
@@ -822,7 +825,7 @@ async function exportExcel(M, D) {
     ['Allotted', N.total, ''], ['Visited', M.visited, N.total ? M.visited / N.total : 0], ['  of which verified', N.verified, M.visited ? N.verified / M.visited : 0],
     ['  of which awaiting verification', N.submitted, M.visited ? N.submitted / M.visited : 0], ['Overdue', N.overdue, N.total ? N.overdue / N.total : 0],
     ['Not due yet', N.notdue, ''], ['On hold (request pending)', N.hold, ''], ['Follow-ups due', M.followDue.length, ''],
-    ['Places visited (any visit)', M.biz.places, ''], ['Accounts opened (places)', M.biz.opened, ''], ['Account numbers recorded', M.biz.accounts, ''],
+    ['Places visited (any visit)', M.biz.places, ''], ['Accounts opened (places)', M.biz.opened, ''], ['ETB places (existing account reported)', M.biz.etb, ''], ['Account numbers recorded', M.biz.accounts, ''],
     ['Existing customers (lead closed)', M.biz.existing, ''], ['Rejected', M.biz.rejected, ''], ['Not feasible', M.biz.notFeasible, ''], ['Business potential', M.biz.potential, ''], ['Business mobilised', M.biz.mobilised, '']
   ];
   const wsSum = table('TASC Connect · Summary', [{ h: 'Measure', w: 34, t: 'text' }, { h: 'Number', w: 16, t: 'int' }, { h: 'Share', w: 10, t: 'pct' }], sumRows);
