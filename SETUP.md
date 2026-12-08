@@ -213,6 +213,7 @@ Profile (admins) shows photo storage used, out of the free 1 GB. At **800 MB** i
 | 74 | Dashboard Excel: new **Removed allotments** sheet (after Allotments): every allotment removed on an approved request, with place, contact, officer, scheduled date and the officer's reason. Reasons show in the admin's download only (viewers don't receive requests). No database change. |
 | 75 | Admin can **Remove allotment** directly (place page → Reallot or change → Remove allotment, reason required; not offered once a report is linked). Saved as an admin request approved at once, so it shows in Requests (recently decided), Activity and the Excel Removed allotments sheet; any pending officer request on it is declined with "Allotment removed by admin". No database change. |
 | 76 | Dashboard **ETB** tile: places where an officer reported an existing account number (sent-back reports left out, each place once); tap → Places with the new **ETB** pill. Summary image tile now "Opened · ETB"; Excel Summary adds "ETB places". No database change. |
+| 77 | Dashboard Excel: **Place added by** column in Allotments (after Address) and Visit reports (after Place contact): the officer who added the place from the app; blank for places from the bulk lists. No database change. |
 
 ---
 
